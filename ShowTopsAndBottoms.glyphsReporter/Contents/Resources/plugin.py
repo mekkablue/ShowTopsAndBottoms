@@ -43,7 +43,7 @@ def getMetricsValueForGlyphs3(baseObjectGlyph2, baseObjectGlyph3, valueName, def
 		if Glyphs.versionNumber >= 3:
 			name = valueName.lower()
 			for m in baseObjectGlyph3.metrics:
-				if m.name.lower().replace(" ", "") == name:
+				if (m.name or "").lower().replace(" ", "") == name:
 					return m.position
 			return defaultForGlyphs3
 		else:
