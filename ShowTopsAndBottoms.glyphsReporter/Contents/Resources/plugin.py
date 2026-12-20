@@ -14,6 +14,8 @@ from __future__ import division, print_function, unicode_literals
 
 import objc
 from GlyphsApp import Glyphs, GSControlLayer, OFFCURVE
+if Glyphs.versionNumber >= 3:
+	from GlyphsApp import GSLowercase, GSSmallcaps
 from GlyphsApp.plugins import ReporterPlugin
 from math import tan, pi
 from AppKit import NSColor, NSBezierPath, NSPoint, NSRect, NSSize, NSControlKeyMask, NSCommandKeyMask, NSAlternateKeyMask, NSClassFromString
@@ -253,16 +255,24 @@ class ShowTopsAndBottoms(ReporterPlugin):
 
 			# determine the off-heights:
 			masterForTheLayer = layer.associatedFontMaster()
+			if masterForTheLayer is None:
+				return  # layer without a master, e.g. an orphaned layer (ShowTopsAndBottoms#17)
 			glyph = layer.parent
 			if glyph:
+				if Glyphs.versionNumber >= 3:
+					isLowercase = glyph.case == GSLowercase
+					isSmallcaps = glyph.case == GSSmallcaps
+				else:  # Glyphs 2
+					isLowercase = glyph.subCategory == "Lowercase"
+					isSmallcaps = glyph.subCategory == "Smallcaps"
 				heights = (
-					1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "ascender") if glyph.subCategory == "Lowercase" else None,
-					1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "capHeight") if glyph.subCategory != "Lowercase" else None,
-					1.0 + int(masterForTheLayer.customParameters["smallCapHeight"]) if masterForTheLayer.customParameters["smallCapHeight"] and glyph.subCategory == "Smallcaps" else None,
+					1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "ascender") if isLowercase else None,
+					1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "capHeight") if not isLowercase else None,
+					1.0 + int(masterForTheLayer.customParameters["smallCapHeight"]) if masterForTheLayer.customParameters["smallCapHeight"] and isSmallcaps else None,
 					1.0 + int(masterForTheLayer.customParameters["shoulderHeight"]) if masterForTheLayer.customParameters["shoulderHeight"] and glyph.script in shoulderSet else None,
-					1.0 + masterForTheLayer.xHeight if glyph.subCategory == "Lowercase" else None,
+					1.0 + masterForTheLayer.xHeight if isLowercase else None,
 					-1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "baseline"),  # 1u below the baseline
-					-1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "descender") if glyph.subCategory == "Lowercase" else None,
+					-1.0 + getMetricsValueForGlyphs3(masterForTheLayer, layer, "descender") if isLowercase else None,
 				)
 
 				for thisPath in layer.paths:
